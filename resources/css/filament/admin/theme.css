@@ -1,0 +1,105 @@
+@import "../../../../vendor/filament/filament/resources/css/theme.css";
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/* ==========================================================================
+   SIDEBAR (BARRE LATÉRALE)
+   ========================================================================== */
+:root {
+    --sidebar-width: 240px !important;
+}
+
+.fi-sidebar {
+    background-color: #0f172a !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.fi-sidebar nav span,
+.fi-sidebar nav svg,
+.fi-sidebar header h1 {
+    color: #ffffff !important;
+}
+
+.fi-sidebar-nav {
+    padding-inline: 1.2rem !important;
+}
+
+.fi-sidebar-item-active {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    border-radius: 12px !important;
+}
+
+/* --- MODE SOMBRE --- */
+.dark .fi-sidebar {
+    background-color: #020617 !important;
+    border-right: 1px solid #1e293b !important;
+}
+
+/* ==========================================================================
+   CALENDRIER - CORRECTION DES COULEURS (AJOUTER CECI)
+   ========================================================================== */
+
+/* On autorise FullCalendar à utiliser la couleur de fond envoyée par le PHP */
+.fc-event {
+    border: none !important;
+}
+
+/* IMPORTANT : On ne définit PAS de background ici pour .fc-event
+   car c'est le style="background-color: ..." injecté par JS qui doit gagner */
+
+.fc-v-event,
+.fc-h-event {
+    background-color: var(--fc-event-bg-color, #1e70bb); /* Bleu par défaut */
+    border: none !important;
+}
+
+/* Style des points dans la vue liste */
+.dot-white {
+    width: 8px;
+    height: 8px;
+    background-color: white !important;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* ==========================================================================
+   BOUTONS ET COMPOSANTS (DESIGN CAPSULE)
+   ========================================================================== */
+
+.fi-btn.fi-color-success {
+    border-radius: 9999px !important;
+    padding-inline: 1.5rem !important;
+    transition: all 0.3s ease !important;
+}
+
+.fi-btn.fi-color-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.4);
+}
+.attendance-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    /* Couleur par défaut (Mode Clair) */
+    background-color: rgb(243, 244, 246);
+    padding: 15px 0;
+    margin-top: -20px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* --- FORCE LE CHANGEMENT DE COULEUR EN MODE SOMBRE --- */
+.dark .attendance-header {
+    background-color: rgb(17, 24, 39) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+/* ==========================================================================
+   GLOBAL UTILITIES
+   ========================================================================== */
+body {
+    overflow-x: hidden;
+}
