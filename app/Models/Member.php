@@ -18,16 +18,13 @@ class Member extends Model
 {
     use HasFactory;
 
-    /**
-     * Les attributs qui peuvent être assignés en masse.
-     */
     protected $fillable = [
         'first_name',
         'last_name',
         'phone',
         'nationality',
         'gdm_id',
-        'department_id', //
+        'department_id',
         'is_active',
     ];
 
@@ -42,54 +39,43 @@ class Member extends Model
         }
     }
 
-    /**
-     * Relation : Un membre appartient à un Groupe De Maison (GDM).
-     */
     public function gdm(): BelongsTo
     {
         return $this->belongsTo(Gdm::class);
     }
-    public function role()
+
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
-    /**
-     * Relation : Un membre appartient à un Département.
-     */
-    public function department(): BelongsTo //
+
+    public function department(): BelongsTo
     {
-        return $this->belongsTo(Department::class); // Assure-toi que ton modèle s'appelle Department
+        return $this->belongsTo(Department::class);
     }
 
-    /**
-     * Relation : Un membre peut avoir plusieurs rôles (ex: Diacre, Chantre).
-     */
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class);
     }
 
-    /**
-     * Relation : Un membre peut effectuer plusieurs transactions financières.
-     */
     public function finances(): HasMany
     {
         return $this->hasMany(Finance::class);
     }
 
-    /**
-     * Relation : Un membre peut avoir plusieurs enregistrements de présence.
-     */
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);
     }
 
-    /**
-     * Accesseur pour obtenir le nom complet.
-     */
     public function getFullNameAttribute(): string
     {
         return "{$this->first_name} {$this->last_name}";
+    }
+
+    public function getAttendanceCountAttribute(): int
+    {
+        return $this->attendances()->count();
     }
 }

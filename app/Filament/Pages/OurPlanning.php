@@ -2,12 +2,14 @@
 
 namespace App\Filament\Pages;
 
-use Filament\Pages\Page;
 use BackedEnum;
 use App\Models\Event;
-use App\Models\Attendance;
 use App\Models\Member;
+use App\Models\Attendance;
+use Filament\Pages\Page;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Collection;
+use Carbon\Carbon;
 
 class OurPlanning extends Page
 {
@@ -17,70 +19,131 @@ class OurPlanning extends Page
     protected string $view = 'filament.pages.our-planning';
 
     public bool $isModalOpen = false;
-    public $activeEventId;
-    public $activeEventTitle;
+    public ?int $activeEventId = null;
+    public ?string $activeEventTitle = null;
     public array $presentMembers = [];
     public $allMembers;
 
-    public function mount()
+    public function mount(): void
     {
-        $this->allMembers = Member::all();
+        $this->allMembers = Member::orderBy('first_name')->get();
     }
 
-    /**
-     * Cette méthode génère les événements avec la couleur dynamique
-     */
     public function getEvents(): array
     {
-        return Event::query()
+        $events = Event::query()
             ->whereNotNull('starts_at')
             ->whereNotNull('ends_at')
-            ->get()
-            ->map(function (Event $event) {
-                // LOGIQUE DE COULEUR : On vérifie si des présences existent
-                $hasAttendance = Attendance::where('event_id', $event->id)->exists();
+            ->orderBy('starts_at')
+            ->orderBy('ends_at')
+            ->get();
+
+        $seriesMeta = $this->buildSeriesMeta($events);
+
+        return $events
+            ->map(function (Event $event) use ($seriesMeta) {
+                $isDone = $event->attendance_done;
+                $title = $event->title;
+
+                if ($event->series_id && isset($seriesMeta[$event->series_id])) {
+                    $meta = $seriesMeta[$event->series_id];
+
+                    if ($meta['is_multi_day'] === true) {
+                        $dateKey = $event->starts_at?->toDateString();
+
+                        if ($dateKey && isset($meta['day_numbers'][$dateKey])) {
+                            $title .= ' #J' . $meta['day_numbers'][$dateKey];
+                        }
+                    }
+                }
 
                 return [
                     'id' => $event->id,
-                    'title' => $event->title,
-                    'start' => $event->starts_at?->toIso8601String(),
-                    'end' => $event->ends_at?->toIso8601String(),
+                    'title' => $title,
+                    'start' => $event->starts_at?->format('Y-m-d H:i:s'),
+                    'end' => $event->ends_at?->format('Y-m-d H:i:s'),
+                    'display_start' => $event->starts_at?->format('H:i'),
+                    'display_end' => $event->ends_at?->format('H:i'),
 
-                    // --- CHANGEMENT DE COULEUR ---
-                    // Vert (#22c55e) si l'appel est fait, Bleu (#1e70bb) sinon
-                    'backgroundColor' => $hasAttendance ? '#22c55e' : '#1e70bb',
-                    'borderColor' => $hasAttendance ? '#16a34a' : '#1e3a8a',
+                    // 🎨 COULEUR
+                    'backgroundColor' => $isDone ? '#22c55e' : '#1e70bb',
+                    'borderColor' => $isDone ? '#16a34a' : '#1e3a8a',
 
                     'allDay' => false,
-                    // On peut aussi passer l'info au JS pour ajouter un petit "check" ✓
                     'extendedProps' => [
-                        'is_done' => $hasAttendance,
+                        'attendance_done' => $event->attendance_done,
+                        'series_id' => $event->series_id,
                     ],
                 ];
             })
             ->toArray();
     }
 
-    public function openAttendanceModal($eventId)
+    public function openAttendanceModal(int $eventId): void
     {
         $event = Event::find($eventId);
-        if (!$event) return;
 
-        $this->activeEventId = $eventId;
-        $this->activeEventTitle = $event->title;
+        if (! $event) {
+            Notification::make()
+                ->title('Event not found')
+                ->danger()
+                ->send();
 
-        $this->presentMembers = Attendance::where('event_id', $eventId)
+            return;
+        }
+
+        $title = $event->title;
+
+        if ($event->series_id) {
+            $seriesEvents = Event::query()
+                ->where('series_id', $event->series_id)
+                ->orderBy('starts_at')
+                ->orderBy('ends_at')
+                ->get();
+
+            $seriesMeta = $this->buildSeriesMeta($seriesEvents);
+
+            if (
+                isset($seriesMeta[$event->series_id]) &&
+                $seriesMeta[$event->series_id]['is_multi_day'] === true
+            ) {
+                $dateKey = $event->starts_at?->toDateString();
+
+                if ($dateKey && isset($seriesMeta[$event->series_id]['day_numbers'][$dateKey])) {
+                    $title .= ' #J' . $seriesMeta[$event->series_id]['day_numbers'][$dateKey];
+                }
+            }
+        }
+
+        $this->activeEventId = $event->id;
+        $this->activeEventTitle = $title . ' (' .
+            $event->starts_at->format('H:i') . ' - ' .
+            $event->ends_at->format('H:i') . ')';
+
+        $this->presentMembers = Attendance::query()
+            ->where('event_id', $eventId)
             ->pluck('member_id')
-            ->map(fn($id) => (int) $id)
+            ->map(fn ($id) => (int) $id)
             ->toArray();
 
         $this->isModalOpen = true;
     }
 
-    public function saveAttendance()
+    public function saveAttendance(): void
     {
+        if (! $this->activeEventId) {
+            Notification::make()
+                ->title('No event selected')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        // 🧹 reset anciennes présences
         Attendance::where('event_id', $this->activeEventId)->delete();
 
+        // ✅ nouvelles présences
         foreach ($this->presentMembers as $memberId) {
             Attendance::create([
                 'event_id' => $this->activeEventId,
@@ -89,6 +152,10 @@ class OurPlanning extends Page
             ]);
         }
 
+        // ✅ MARQUER COMME FAIT
+        Event::where('id', $this->activeEventId)
+            ->update(['attendance_done' => true]);
+
         $this->isModalOpen = false;
 
         Notification::make()
@@ -96,7 +163,85 @@ class OurPlanning extends Page
             ->success()
             ->send();
 
-        // Le redirect force le rafraîchissement des données du calendrier
-        return redirect(request()->header('Referer'));
+        // 🔄 refresh
+        $this->redirect(request()->header('Referer'));
+    }
+
+    protected function buildSeriesMeta(Collection $events): array
+    {
+        return $events
+            ->filter(fn (Event $event) => filled($event->series_id))
+            ->groupBy('series_id')
+            ->map(function (Collection $seriesEvents) {
+                $sorted = $seriesEvents->sortBy('starts_at')->values();
+
+                $dates = $sorted
+                    ->map(fn (Event $event) => $event->starts_at?->toDateString())
+                    ->filter()
+                    ->values();
+
+                $countsPerDate = $dates->countBy();
+
+                if ($countsPerDate->max() > 1) {
+                    return [
+                        'is_multi_day' => false,
+                        'day_numbers' => [],
+                    ];
+                }
+
+                $uniqueDates = $dates->unique()->values();
+
+                if ($uniqueDates->count() <= 1) {
+                    return [
+                        'is_multi_day' => false,
+                        'day_numbers' => [],
+                    ];
+                }
+
+                $isMultiDay = true;
+
+                for ($i = 1; $i < $uniqueDates->count(); $i++) {
+                    $previous = Carbon::parse($uniqueDates[$i - 1]);
+                    $current = Carbon::parse($uniqueDates[$i]);
+
+                    $expectedNext = $previous->copy()->addDay();
+
+                    if ($expectedNext->isSunday()) {
+                        $expectedNext->addDay();
+                    }
+
+                    if (! $current->isSameDay($expectedNext)) {
+                        $isMultiDay = false;
+                        break;
+                    }
+                }
+
+                if (! $isMultiDay) {
+                    return [
+                        'is_multi_day' => false,
+                        'day_numbers' => [],
+                    ];
+                }
+
+                $firstVisibleDate = Carbon::parse($uniqueDates->first());
+                $seriesReferenceStart = $firstVisibleDate->copy()->startOfWeek(Carbon::SUNDAY);
+
+                $dayNumbers = [];
+
+                foreach ($uniqueDates as $date) {
+                    $current = Carbon::parse($date);
+
+                    $dayNumbers[$date] = $seriesReferenceStart
+                        ->copy()
+                        ->startOfDay()
+                        ->diffInDays($current->copy()->startOfDay()) + 1;
+                }
+
+                return [
+                    'is_multi_day' => true,
+                    'day_numbers' => $dayNumbers,
+                ];
+            })
+            ->toArray();
     }
 }
