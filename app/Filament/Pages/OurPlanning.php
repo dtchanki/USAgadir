@@ -10,9 +10,20 @@ use Filament\Pages\Page;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;
 use Carbon\Carbon;
-
 class OurPlanning extends Page
 {
+
+public static function canAccess(): bool
+{
+    return auth()->check() && auth()->user()->hasAnyRole([
+        'superadmin',
+        'admin',
+        'checkin_staff',
+        'gdm_responsible',
+        'department_responsible',
+
+    ]);
+}
     protected static ?string $navigationLabel = 'Calendar';
     protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-calendar';
     protected static ?string $title = 'OUR PLANNING';
@@ -28,6 +39,7 @@ class OurPlanning extends Page
     {
         $this->allMembers = Member::orderBy('first_name')->get();
     }
+
 
     public function getEvents(): array
     {
@@ -52,7 +64,7 @@ class OurPlanning extends Page
                         $dateKey = $event->starts_at?->toDateString();
 
                         if ($dateKey && isset($meta['day_numbers'][$dateKey])) {
-                            $title .= ' #J' . $meta['day_numbers'][$dateKey];
+                            $title .= ' - J' . $meta['day_numbers'][$dateKey];
                         }
                     }
                 }
@@ -67,7 +79,7 @@ class OurPlanning extends Page
 
                     // 🎨 COULEUR
                     'backgroundColor' => $isDone ? '#22c55e' : '#1e70bb',
-                    'borderColor' => $isDone ? '#16a34a' : '#1e3a8a',
+                    'borderColor' => $isDone ? '#22c55e' : '#1e3a8a',
 
                     'allDay' => false,
                     'extendedProps' => [
@@ -110,7 +122,7 @@ class OurPlanning extends Page
                 $dateKey = $event->starts_at?->toDateString();
 
                 if ($dateKey && isset($seriesMeta[$event->series_id]['day_numbers'][$dateKey])) {
-                    $title .= ' #J' . $seriesMeta[$event->series_id]['day_numbers'][$dateKey];
+                    $title .= ' -J' . $seriesMeta[$event->series_id]['day_numbers'][$dateKey];
                 }
             }
         }

@@ -11,13 +11,18 @@ use Illuminate\Support\Collection;
 
 class MemberParticipationHistory extends Page
 {
+    
     protected static ?string $navigationLabel = 'Member Participation';
     protected static ?string $title = 'Member Participation';
     protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-user-circle';
     protected static ?int $navigationSort = 10;
 
     protected string $view = 'filament.pages.member-participation-history';
-
+public static function canAccess(): bool
+    {
+        // Option 1: Si vous utilisez Spatie Permissions (Shield)
+        return auth()->user()->hasRole('superadmin');
+    }
     public string $search = '';
     public string $selectedMonth = '';
     public string $selectedYear = '';

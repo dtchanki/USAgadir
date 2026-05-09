@@ -17,7 +17,14 @@ use Filament\Tables\Table;
 class DepartmentResource extends Resource
 {
     protected static ?string $model = Department::class;
-
+    public static function canAccess(): bool
+    {
+        return auth()->check() && auth()->user()->hasAnyRole([
+            'superadmin',
+            'admin',
+            'department_responsible',
+        ]);
+    }
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     public static function form(Schema $schema): Schema

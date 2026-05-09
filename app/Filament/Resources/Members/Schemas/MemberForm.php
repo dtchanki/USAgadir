@@ -32,7 +32,7 @@ class MemberForm
                     ->searchable()
                     ->preload()
                     ->options(function () {
-                        // On change 'fr' par 'en' pour obtenir les noms en anglais
+                        // On utilise la classe Countries pour obtenir les noms des pays et leurs codes
                         $countries = Countries::getNames('en');
                         $options = [];
 
@@ -58,11 +58,7 @@ class MemberForm
                 Select::make('department_id')
                     ->relationship('department', 'name')
                     ->label('Department')
-                    ->required(),
-                Select::make('role_id')
-                    ->relationship('role', 'name')
-                    ->label('Member Role')
-                    ->required() // Rend la sélection obligatoire
+                    ->required()
                     ->preload()  // Charge la liste pour une recherche plus fluide
                     ->searchable(),
             ]);

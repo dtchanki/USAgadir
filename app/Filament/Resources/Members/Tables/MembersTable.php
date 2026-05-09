@@ -4,8 +4,8 @@ namespace App\Filament\Resources\Members\Tables;
 
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 
 class MembersTable
@@ -13,7 +13,6 @@ class MembersTable
     public static function configure(Table $table): Table
     {
         return $table
-            // Affiche les plus récents en premier (Tri par date de création décroissante)
             ->defaultSort('created_at', 'desc')
 
             ->columns([
@@ -27,20 +26,14 @@ class MembersTable
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('role.name')
-                    ->label('Role')
-                    ->badge()
-                    ->color('warning')
-                    ->searchable(),
-
                 TextColumn::make('phone')
                     ->label('Phone Number')
-                    ->copyable(), // Permet de copier le numéro en un clic
+                    ->copyable(),
 
                 TextColumn::make('nationality_name')
-    ->label('Nationality')
-    ->badge()
-    ->color('gray'),
+                    ->label('Nationality')
+                    ->badge()
+                    ->color('gray'),
 
                 TextColumn::make('gdm.name')
                     ->label('Home Group')
@@ -51,38 +44,30 @@ class MembersTable
                     ->sortable(),
 
                 ToggleColumn::make('is_active')
-                    ->label('Statut')
+                    ->label('Status')
                     ->onColor('success')
                     ->offColor('danger'),
             ])
+
+            // 🔥 FILTERS MUST BE CHAINED HERE
             ->filters([
-                // Filtre par Rôle
-                SelectFilter::make('role_id')
-                    ->label('Filter by Role')
-                    ->relationship('role', 'name'),
-
-                // Filtre par Département
-                SelectFilter::make('department_id')
-                    ->label('Department')
-                    ->relationship('department', 'name'),
-
-                // Filtre par GDM
                 SelectFilter::make('gdm_id')
-                    ->label('GDM')
+                    ->label('Home Group')
                     ->relationship('gdm', 'name'),
 
-                // Filtre de Statut (Actif / Inactif / Tous)
                 TernaryFilter::make('is_active')
-                    ->label('Statut Membre')
-                    ->placeholder('Tous les membres')
-                    ->trueLabel('Membres actifs')
-                    ->falseLabel('Membres inactifs'),
+                    ->label('Member Status')
+                    ->placeholder('All members')
+                    ->trueLabel('Active members')
+                    ->falseLabel('Inactive members'),
             ])
+
             ->actions([
-                // Tu peux ajouter ici des actions de ligne si besoin (EditAction, DeleteAction)
+                // Row actions
             ])
+
             ->bulkActions([
-                // Actions de groupe (DeleteBulkAction)
+                // Bulk actions
             ]);
     }
 }

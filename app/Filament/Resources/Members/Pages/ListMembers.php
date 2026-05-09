@@ -9,7 +9,7 @@ use Filament\Resources\Pages\ListRecords;
 class ListMembers extends ListRecords
 {
     protected static string $resource = MemberResource::class;
-    protected static ?string $title = 'All Members';
+    protected static ?string $title = 'Members';
 
     protected function getHeaderActions(): array
     {

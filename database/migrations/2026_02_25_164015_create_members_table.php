@@ -15,12 +15,6 @@ return new class extends Migration
             $table->string('phone')->nullable();
             $table->string('nationality')->nullable();
 
-            // 🔗 Relations
-
-            // 1. Un membre a UN rôle (ex: Diacre, Ancien)
-            // On utilise nullOnDelete pour ne pas supprimer le membre si on supprime un rôle
-            $table->foreignId('role_id')->nullable()->constrained()->nullOnDelete();
-
             // 2. Un membre appartient à un seul GDM
             $table->foreignId('gdm_id')
                 ->nullable() // Indispensable pour ton seeder

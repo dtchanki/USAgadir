@@ -13,7 +13,7 @@ class GDMForm
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('GDM Name')
+                    ->label('Home Group Name')
                     ->required(),
 
                 TextInput::make('neighborhood')

@@ -17,7 +17,14 @@ use Filament\Tables\Table;
 class GDMResource extends Resource
 {
     protected static ?string $model = GDM::class;
-
+public static function canAccess(): bool
+{
+    return auth()->check() && auth()->user()->hasAnyRole([
+        'superadmin',
+        'admin',
+        'gdm_responsible',
+    ]);
+}
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     public static function form(Schema $schema): Schema

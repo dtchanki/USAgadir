@@ -17,7 +17,13 @@ use App\Filament\Resources\Events\Tables\EventsTable;
 class EventResource extends Resource
 {
     protected static ?string $model = Event::class;
-
+public static function canAccess(): bool
+{
+    return auth()->check() && auth()->user()->hasAnyRole([
+        'superadmin',
+        'admin',
+    ]);
+}
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     public static function form(Schema $schema): Schema

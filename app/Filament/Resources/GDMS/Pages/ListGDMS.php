@@ -9,7 +9,7 @@ use Filament\Resources\Pages\ListRecords;
 class ListGDMS extends ListRecords
 {
     protected static string $resource = GDMResource::class;
-    protected static ?string $title = 'All Home Groups';
+    protected static ?string $title = 'Home Groups';
 
     protected function getHeaderActions(): array
     {

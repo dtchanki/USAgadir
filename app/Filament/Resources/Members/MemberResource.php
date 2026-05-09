@@ -19,9 +19,15 @@ use Illuminate\Database\Eloquent\Builder;
 class MemberResource extends Resource
 {
     protected static ?string $model = Member::class;
-
+public static function canAccess(): bool
+{
+    return auth()->check() && auth()->user()->hasAnyRole([
+        'superadmin',
+        'admin',
+    ]);
+}
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
-    protected static ?string $navigationLabel = 'All Members';
+    protected static ?string $navigationLabel = 'Members';
 
     public static function form(Schema $schema): Schema
     {
